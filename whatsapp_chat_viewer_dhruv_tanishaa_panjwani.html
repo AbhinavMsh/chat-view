@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat Viewer — ~Dhruv &amp; Tanishaa Panjwani</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Base styling and WhatsApp-inspired dark mode wallpaper */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #0b141a;
+      color: #e9edef;
+    }
+
+    .wa-wallpaper {
+      background-color: #0b141a;
+      background-image:
+        radial-gradient(rgba(134, 150, 160, 0.08) 1px, transparent 1px),
+        radial-gradient(rgba(134, 150, 160, 0.05) 1px, #0b141a 1px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(134, 150, 160, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(134, 150, 160, 0.45);
+    }
+
+    /* Search highlight */
+    mark.search-hl {
+      background-color: #f59e0b;
+      color: #0b141a;
+      padding: 0 2px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
+    /* Message bubble tails */
+    .bubble-in {
+      position: relative;
+      background-color: #202c33;
+      border-top-left-radius: 0.25rem;
+    }
+    .bubble-out {
+      position: relative;
+      background-color: #005c4b;
+      border-top-right-radius: 0.25rem;
+    }
+
+    /* Red flag highlight state */
+    .flag-highlight {
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.65), 0 4px 14px -2px rgba(239, 68, 68, 0.2);
+    }
+    .flag-highlight-severe {
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.75), 0 4px 16px -2px rgba(239, 68, 68, 0.28);
+    }
+  </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col">
+
+  <!-- Main Responsive App Shell -->
+  <div class="flex flex-1 h-full max-w-[1440px] w-full mx-auto bg-[#0b141a] shadow-2xl border-x border-[#222e35]/80 overflow-hidden">
+
+    <!-- Left Sidebar (Desktop) / Collapsible Drawer (Mobile) -->
+    <aside id="sidebar" class="hidden md:flex md:w-[320px] lg:w-[350px] flex-col bg-[#111b21] border-r border-[#222e35] shrink-0">
+      <!-- Sidebar Header -->
+      <div class="h-16 px-4 bg-[#202c33] flex items-center justify-between border-b border-[#222e35]">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-[#00a884]/20 border border-[#00a884]/40 flex items-center justify-center text-[#00a884]">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-sm font-semibold text-[#e9edef] leading-tight">Chat Archive</h1>
+            <p class="text-[11px] text-[#8696a0]">Exported Transcript · Dec 25–26, 2026</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Chat Card -->
+      <div class="p-3 border-b border-[#222e35]">
+        <div class="bg-[#202c33] rounded-xl p-3 flex items-center gap-3 border border-[#2a3942]">
+          <div class="w-11 h-11 rounded-full bg-gradient-to-br from-emerald-600 to-teal-800 flex items-center justify-center text-white font-semibold text-sm shrink-0">
+            D&amp;T
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-sm font-medium text-[#e9edef] truncate">~Dhruv &amp; Tanishaa</p>
+              <span class="text-[10px] text-[#00a884] font-medium shrink-0">26/12/26</span>
+            </div>
+            <p class="text-xs text-[#8696a0] truncate mt-0.5">WhatsApp Export · Credentials redacted</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Stats Strip -->
+      <div class="p-4 border-b border-[#222e35]">
+        <h2 class="text-[11px] font-semibold uppercase tracking-wider text-[#8696a0] mb-3">Transcript Stats</h2>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-[#202c33] rounded-xl p-3 border border-[#2a3942]">
+            <p class="text-[11px] text-[#8696a0]">Total Entries</p>
+            <p id="stat-total" class="text-lg font-bold text-[#e9edef] mt-0.5">0</p>
+          </div>
+          <div class="bg-[#202c33] rounded-xl p-3 border border-[#2a3942]">
+            <p class="text-[11px] text-[#8696a0]">Blocked / Unblocked</p>
+            <p id="stat-blocks" class="text-lg font-bold text-rose-400 mt-0.5">0</p>
+          </div>
+          <div class="bg-[#202c33] rounded-xl p-3 border border-[#2a3942]">
+            <p class="text-[11px] text-[#8696a0]">~Dhruv</p>
+            <p id="stat-dhruv" class="text-lg font-bold text-sky-400 mt-0.5">0</p>
+          </div>
+          <div class="bg-[#202c33] rounded-xl p-3 border border-[#2a3942]">
+            <p class="text-[11px] text-[#8696a0]">Tanishaa</p>
+            <p id="stat-tanishaa" class="text-lg font-bold text-[#00a884] mt-0.5">0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Red Flag Legend -->
+      <div class="p-4 flex-1 overflow-y-auto">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-[#8696a0]">Pattern Guide</h2>
+          <span id="stat-flags" class="text-[11px] font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">0 flagged</span>
+        </div>
+        <div class="space-y-2 text-xs">
+          <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-[#202c33]/70 border border-[#2a3942]">
+            <span class="w-2 h-2 rounded-full bg-red-500 mt-1 shrink-0"></span>
+            <div>
+              <p class="font-medium text-red-300">Self-harm leverage</p>
+              <p class="text-[#8696a0] text-[11px] mt-0.5">Mentions of suicide, panic attacks, or refusing to go home to force contact.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-[#202c33]/70 border border-[#2a3942]">
+            <span class="w-2 h-2 rounded-full bg-amber-400 mt-1 shrink-0"></span>
+            <div>
+              <p class="font-medium text-amber-300">Boundary ignored</p>
+              <p class="text-[#8696a0] text-[11px] mt-0.5">Repeated begging after a clear "no" or "it's over".</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-[#202c33]/70 border border-[#2a3942]">
+            <span class="w-2 h-2 rounded-full bg-orange-400 mt-1 shrink-0"></span>
+            <div>
+              <p class="font-medium text-orange-300">Guilt-tripping / Love-bombing</p>
+              <p class="text-[#8696a0] text-[11px] mt-0.5">Excessive self-deprecation, rapid "love u", sharing passwords, deleting Hinge.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-[#202c33]/70 border border-[#2a3942]">
+            <span class="w-2 h-2 rounded-full bg-rose-400 mt-1 shrink-0"></span>
+            <div>
+              <p class="font-medium text-rose-300">Dishonesty / Block cycle</p>
+              <p class="text-[#8696a0] text-[11px] mt-0.5">Unsent reels, contradictory claims, and repeated block/unblock events.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Privacy Notice -->
+      <div class="p-3 bg-[#0b141a] border-t border-[#222e35] text-[11px] text-[#8696a0] flex items-center gap-2">
+        <svg class="w-4 h-4 text-[#00a884] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+        <span>Password <code class="text-[#e9edef]">pw-••••••</code> redacted for privacy.</span>
+      </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="flex-1 flex flex-col min-w-0 bg-[#0b141a]">
+
+      <!-- Top Chat Header -->
+      <header class="bg-[#202c33] border-b border-[#222e35] px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3 shrink-0 z-10">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-slate-600 to-slate-800 border border-[#374248] flex items-center justify-center text-[#e9edef] font-semibold text-sm shrink-0">
+            D
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-base font-semibold text-[#e9edef] truncate">~Dhruv <span class="text-[#8696a0] font-normal">&amp;</span> Tanishaa Panjwani</h2>
+            <p class="text-[11px] text-[#8696a0] truncate">
+              <span class="text-[#00a884]">Left:</span> ~Dhruv &nbsp;·&nbsp; <span class="text-[#00a884]">Right:</span> Tanishaa &nbsp;·&nbsp; Dec 25–26, 2026
+            </p>
+          </div>
+        </div>
+
+        <!-- Highlight Red Flags Toggle -->
+        <label class="flex items-center gap-2 cursor-pointer select-none shrink-0 bg-[#111b21] px-2.5 py-1.5 rounded-full border border-[#2a3942] hover:border-amber-500/40 transition-colors">
+          <span class="text-[11px] sm:text-xs font-medium text-[#e9edef] hidden sm:inline">Highlight Red Flags</span>
+          <span class="text-[11px] font-medium text-[#e9edef] sm:hidden">Flags</span>
+          <div class="relative">
+            <input type="checkbox" id="toggle-flags" class="sr-only peer" checked />
+            <div class="w-9 h-5 bg-[#374248] rounded-full peer peer-checked:bg-amber-500 transition-colors"></div>
+            <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4 shadow"></div>
+          </div>
+        </label>
+      </header>
+
+      <!-- Search + Quick Filter Pills Bar -->
+      <div class="bg-[#111b21] border-b border-[#222e35] px-3 sm:px-5 py-2.5 space-y-2.5 shrink-0 z-10">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <!-- Search Input -->
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-[#8696a0] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <input
+              type="text"
+              id="search-input"
+              placeholder="Search messages, keywords, or timestamps..."
+              class="w-full bg-[#202c33] text-[#e9edef] placeholder-[#8696a0] text-xs sm:text-sm rounded-lg pl-9 pr-8 py-2 border border-[#2a3942] focus:outline-none focus:border-[#00a884] transition-colors"
+            />
+            <button id="clear-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8696a0] hover:text-[#e9edef]" title="Clear search">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Match Counter -->
+          <div id="results-count" class="text-[11px] text-[#8696a0] shrink-0 hidden sm:block">
+            Showing all messages
+          </div>
+        </div>
+
+        <!-- Quick Filter Pills -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+          <button data-filter="all" class="filter-pill active px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors bg-[#00a884] text-[#0b141a]">
+            All Messages
+          </button>
+          <button data-filter="flags" class="filter-pill px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors bg-[#202c33] text-[#d1d7db] hover:bg-[#2a3942] border border-[#2a3942]">
+            ⚠ Key Red Flags
+          </button>
+          <button data-filter="dhruv" class="filter-pill px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors bg-[#202c33] text-[#d1d7db] hover:bg-[#2a3942] border border-[#2a3942]">
+            By Dhruv
+          </button>
+          <button data-filter="tanishaa" class="filter-pill px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors bg-[#202c33] text-[#d1d7db] hover:bg-[#2a3942] border border-[#2a3942]">
+            By Tanishaa
+          </button>
+          <button data-filter="system" class="filter-pill px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors bg-[#202c33] text-[#d1d7db] hover:bg-[#2a3942] border border-[#2a3942]">
+            System Events
+          </button>
+        </div>
+
+        <!-- Mobile Compact Stats Strip -->
+        <div class="flex md:hidden items-center justify-between text-[10px] text-[#8696a0] pt-1 border-t border-[#222e35]">
+          <span>Total: <strong id="m-total" class="text-[#e9edef]">0</strong></span>
+          <span>Dhruv: <strong id="m-dhruv" class="text-sky-400">0</strong></span>
+          <span>Tanishaa: <strong id="m-tanishaa" class="text-[#00a884]">0</strong></span>
+          <span>Blocks: <strong id="m-blocks" class="text-rose-400">0</strong></span>
+        </div>
+      </div>
+
+      <!-- Chat Message Stream -->
+      <div id="chat-container" class="flex-1 overflow-y-auto wa-wallpaper px-3 sm:px-6 lg:px-14 py-4 space-y-2">
+        <!-- Messages rendered by JavaScript -->
+      </div>
+
+      <!-- Empty Search State -->
+      <div id="empty-state" class="hidden flex-1 wa-wallpaper flex-col items-center justify-center p-6 text-center">
+        <div class="w-12 h-12 rounded-full bg-[#202c33] flex items-center justify-center text-[#8696a0] mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+        </div>
+        <p class="text-sm font-medium text-[#e9edef]">No messages match your filter</p>
+        <p class="text-xs text-[#8696a0] mt-1">Try clearing your search or switching to "All Messages".</p>
+      </div>
+
+      <!-- Footer Input Mock (Read-Only Archive Bar) -->
+      <footer class="bg-[#202c33] border-t border-[#222e35] px-4 py-2.5 flex items-center justify-between text-xs text-[#8696a0] shrink-0">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-[#8696a0]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0-1.105.895-2 2-2s2 .895 2 2v1h-4v-1zm-2 1V11a4 4 0 118 0v1h1a1 1 0 011 1v6a1 1 0 01-1 1H9a1 1 0 01-1-1v-6a1 1 0 011-1h1z" />
+          </svg>
+          <span>Read-only exported transcript view</span>
+        </div>
+        <button id="scroll-bottom-btn" class="text-[#00a884] hover:text-emerald-300 font-medium transition-colors">
+          Jump to end ↓
+        </button>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // Complete chronological transcript from _chat.txt (Dec 25-26, 2026)
+    // Password credential redacted to pw-•••••• with [redacted] note
+    const CHAT_DATA = [
+      { date: "25/12/26", time: "20:56:19", sender: "system", text: "Messages and calls are end-to-end encrypted. Only people in this chat can read, listen to, or share them." },
+      { date: "25/12/26", time: "20:56:19", sender: "system", text: "You use a default timer for disappearing messages in new chats. New messages will disappear from this chat 7 days after they're sent, except when kept. Change timer" },
+      { date: "25/12/26", time: "20:56:19", sender: "dhruv", text: "hey im really sorry" },
+      { date: "25/12/26", time: "21:00:39", sender: "dhruv", text: "ik what i send her was my fault and im sorry for ruining ur birthday im the worst person ik but i do like u i really want us to work out and i already told everyone else that im talking to u and im seeing where things will go with u im really sorry tisha im fucking dumbfuck shitass nga i really dont want to to lose u im trying my best for us, im trying my best to improve myself for u im sorry pls dont leave me", flag: { label: "Guilt-tripping", severity: "warn" } },
+      { date: "25/12/26", time: "21:00:50", sender: "dhruv", text: "if u want to beat me pls do that", flag: { label: "Guilt-tripping", severity: "warn" } },
+      { date: "25/12/26", time: "21:01:34", sender: "dhruv", text: "i really don’t wanna lose u" },
+      { date: "25/12/26", time: "21:01:38", sender: "dhruv", text: "im sorry" },
+      { date: "25/12/26", time: "21:01:48", sender: "dhruv", text: "for ruining ur birthday" },
+      { date: "25/12/26", time: "21:01:56", sender: "dhruv", text: "cant even do one thing right", flag: { label: "Self-deprecation", severity: "warn" } },
+      { date: "25/12/26", time: "21:34:47", sender: "dhruv", text: "andheri utar gya hu" },
+      { date: "25/12/26", time: "21:35:09", sender: "dhruv", text: "having lil panic attack", flag: { label: "Emotional leverage", severity: "warn" } },
+      { date: "25/12/26", time: "21:35:37", sender: "dhruv", text: "pls forgive me tisha" },
+      { date: "25/12/26", time: "21:35:39", sender: "dhruv", text: "im sorry" },
+      { date: "25/12/26", time: "21:36:05", sender: "dhruv", text: "call me when u feel like talking to me pls lets sort this out" },
+      { date: "25/12/26", time: "21:36:16", sender: "tanishaa", text: "Dont think just relax" },
+      { date: "25/12/26", time: "21:36:26", sender: "tanishaa", text: "Sit down" },
+      { date: "25/12/26", time: "21:36:33", sender: "tanishaa", text: "Somewhere" },
+      { date: "25/12/26", time: "21:36:49", sender: "dhruv", text: "wapis churchgate aajau" },
+      { date: "25/12/26", time: "21:36:55", sender: "dhruv", text: "doing that only" },
+      { date: "25/12/26", time: "21:36:59", sender: "dhruv", text: "im sorry yrrr" },
+      { date: "25/12/26", time: "21:37:01", sender: "tanishaa", text: "Mai baith gai hu" },
+      { date: "25/12/26", time: "21:37:04", sender: "tanishaa", text: "Kharghar k lie" },
+      { date: "25/12/26", time: "21:37:06", sender: "tanishaa", text: "Go home" },
+      { date: "25/12/26", time: "21:37:10", sender: "tanishaa", text: "U ll feel better" },
+      { date: "25/12/26", time: "21:37:13", sender: "tanishaa", text: "Drink water" },
+      { date: "25/12/26", time: "21:37:19", sender: "tanishaa", text: "Have some food if u can get" },
+      { date: "25/12/26", time: "21:37:33", sender: "tanishaa", text: "Otherwise u ll feel very weak" },
+      { date: "25/12/26", time: "21:37:44", sender: "dhruv", text: "not in the mood will vomit if i have something" },
+      { date: "25/12/26", time: "21:37:58", sender: "dhruv", text: "tisha im really sorry" },
+      { date: "25/12/26", time: "21:39:53", sender: "tanishaa", text: "Drink water or electrolytes" },
+      { date: "25/12/26", time: "21:40:44", sender: "dhruv", text: "ghar jakr" },
+      { date: "25/12/26", time: "21:40:50", sender: "dhruv", text: "will take another train" },
+      { date: "25/12/26", time: "21:41:04", sender: "dhruv", text: "will reach home 11:30 tak" },
+      { date: "25/12/26", time: "21:41:21", sender: "dhruv", text: "can i call u?" },
+      { date: "25/12/26", time: "21:44:09", sender: "tanishaa", text: "After that call me" },
+      { date: "25/12/26", time: "21:44:12", sender: "tanishaa", text: "Abhi travell" },
+      { date: "25/12/26", time: "21:44:20", sender: "tanishaa", text: "Listen to calm music" },
+      { date: "25/12/26", time: "21:44:31", sender: "tanishaa", text: "Yess" },
+      { date: "25/12/26", time: "21:44:32", sender: "dhruv", text: "i wanna talk to u" },
+      { date: "25/12/26", time: "21:44:33", sender: "tanishaa", text: "I will" },
+      { date: "25/12/26", time: "21:44:44", sender: "dhruv", text: "next train 10:08 ko aayegi" },
+      { date: "25/12/26", time: "21:45:02", sender: "tanishaa", text: "😭😭" },
+      { date: "25/12/26", time: "21:45:07", sender: "tanishaa", text: "Why did u get out" },
+      { date: "25/12/26", time: "21:45:09", sender: "dhruv", text: "ik ghar jaunga apko call krunga nhi pick kroge aap" },
+      { date: "25/12/26", time: "21:45:17", sender: "dhruv", text: "i wasn’t feeling good" },
+      { date: "25/12/26", time: "21:45:17", sender: "tanishaa", text: "I will" },
+      { date: "25/12/26", time: "21:45:24", sender: "dhruv", text: "im disappointed in myself" },
+      { date: "25/12/26", time: "21:45:50", sender: "dhruv", text: "i fuck up when everything was going okie" },
+      { date: "25/12/26", time: "21:46:04", sender: "dhruv", text: "im pathetic asf ik" },
+      { date: "25/12/26", time: "21:46:49", sender: "dhruv", text: "i was about to cry when u said i dont wanna talk rn", flag: { label: "Guilt-tripping", severity: "warn" } },
+      { date: "25/12/26", time: "21:47:02", sender: "dhruv", text: "i deleted everything hinge acc", flag: { label: "Love-bombing", severity: "warn" } },
+      { date: "25/12/26", time: "21:47:40", sender: "dhruv", text: "unfollowed most of the girls from insta", flag: { label: "Love-bombing", severity: "warn" } },
+      { date: "25/12/26", time: "21:47:54", sender: "dhruv", text: "i want us to work out" },
+      { date: "25/12/26", time: "21:48:59", sender: "dhruv", text: "and im will to beg for ur forgiveness ik i ruined ur time and ur birthday" },
+      { date: "25/12/26", time: "21:49:06", sender: "dhruv", text: "but i really love u", flag: { label: "Love-bombing", severity: "warn" } },
+      { date: "25/12/26", time: "21:49:37", sender: "tanishaa", text: "U dont have to do anything" },
+      { date: "25/12/26", time: "21:49:48", sender: "dhruv", text: "i even told that girl on call that im going on date with tisha and gonna cut u off before u came to station" },
+      { date: "25/12/26", time: "21:50:00", sender: "dhruv", text: "arey but what if u stop talking to me" },
+      { date: "25/12/26", time: "21:50:11", sender: "dhruv", text: "what if things doesn’t work out" },
+      { date: "25/12/26", time: "21:50:17", sender: "dhruv", text: "i dont want that" },
+      { date: "25/12/26", time: "21:50:20", sender: "dhruv", text: "i want u" },
+      { date: "25/12/26", time: "21:50:36", sender: "tanishaa", text: "We both are not compatible together" },
+      { date: "25/12/26", time: "21:50:36", sender: "dhruv", text: "i want us to work out" },
+      { date: "25/12/26", time: "21:50:46", sender: "tanishaa", text: "There’s no point of u doing anything now" },
+      { date: "25/12/26", time: "21:50:56", sender: "dhruv", text: "pls give me a chance tisha", flag: { label: "Boundary ignored", severity: "warn" } },
+      { date: "25/12/26", time: "21:50:58", sender: "dhruv", text: "i beg u" },
+      { date: "25/12/26", time: "21:50:59", sender: "dhruv", text: "pls" },
+      { date: "25/12/26", time: "21:51:02", sender: "tanishaa", text: "I m sorry" },
+      { date: "25/12/26", time: "21:51:08", sender: "tanishaa", text: "All u did is lie to me" },
+      { date: "25/12/26", time: "21:51:10", sender: "dhruv", text: "pls im sorry" },
+      { date: "25/12/26", time: "21:51:11", sender: "tanishaa", text: "Not once" },
+      { date: "25/12/26", time: "21:51:16", sender: "dhruv", text: "i didn’t" },
+      { date: "25/12/26", time: "21:51:15", sender: "tanishaa", text: "Multiple times" },
+      { date: "25/12/26", time: "21:51:27", sender: "dhruv", text: "nopeeeee" },
+      { date: "25/12/26", time: "21:51:31", sender: "tanishaa", text: "And i m sure i dont want us to be together" },
+      { date: "25/12/26", time: "21:51:41", sender: "tanishaa", text: "Sorry it won’t work" },
+      { date: "25/12/26", time: "21:51:50", sender: "dhruv", text: "rishita one was the only thing lied to u", flag: { label: "Dishonesty admitted", severity: "warn" } },
+      { date: "25/12/26", time: "21:52:00", sender: "dhruv", text: "pls tisha" },
+      { date: "25/12/26", time: "21:52:03", sender: "dhruv", text: "hear me out" },
+      { date: "25/12/26", time: "21:52:24", sender: "tanishaa", text: "Literally when u r with me standing next to me how dare u to send those reels to her" },
+      { date: "25/12/26", time: "21:52:29", sender: "tanishaa", text: "Literally i m with h" },
+      { date: "25/12/26", time: "21:52:32", sender: "tanishaa", text: "We r together" },
+      { date: "25/12/26", time: "21:52:36", sender: "dhruv", text: "nooooo" },
+      { date: "25/12/26", time: "21:52:41", sender: "tanishaa", text: "And all u want to do is send her that" },
+      { date: "25/12/26", time: "21:52:43", sender: "tanishaa", text: "Wtf" },
+      { date: "25/12/26", time: "21:52:43", sender: "tanishaa", text: "Man" },
+      { date: "25/12/26", time: "21:52:54", sender: "dhruv", text: "i didn’t send it to her when u were with me" },
+      { date: "25/12/26", time: "21:52:58", sender: "dhruv", text: "uske pehle kiya tha" },
+      { date: "25/12/26", time: "21:53:04", sender: "tanishaa", text: "Domt lie again" },
+      { date: "25/12/26", time: "21:53:05", sender: "dhruv", text: "and ik i did wrong" },
+      { date: "25/12/26", time: "21:53:07", sender: "dhruv", text: "ik" },
+      { date: "25/12/26", time: "21:53:10", sender: "dhruv", text: "wait" },
+      { date: "25/12/26", time: "21:53:13", sender: "tanishaa", text: "I literally saw the time" },
+      { date: "25/12/26", time: "21:53:14", sender: "dhruv", text: "lemme show the time" },
+      { date: "25/12/26", time: "21:53:16", sender: "tanishaa", text: "Yes" },
+      { date: "25/12/26", time: "21:54:30", sender: "dhruv", text: "image omitted", media: true },
+      { date: "25/12/26", time: "21:54:54", sender: "dhruv", text: "reel wo 5:30/40 ko send ki thi" },
+      { date: "25/12/26", time: "21:54:59", sender: "dhruv", text: "and we meet 6:15 ko" },
+      { date: "25/12/26", time: "21:55:01", sender: "tanishaa", text: "U unsent it wow" },
+      { date: "25/12/26", time: "21:55:03", sender: "tanishaa", text: "Again" },
+      { date: "25/12/26", time: "21:55:05", sender: "tanishaa", text: "Lie" },
+      { date: "25/12/26", time: "21:55:11", sender: "tanishaa", text: "Where’s that kiss wala" },
+      { date: "25/12/26", time: "21:55:14", sender: "tanishaa", text: "Post that i saw" },
+      { date: "25/12/26", time: "21:55:15", sender: "dhruv", text: "wo apke baju mai" },
+      { date: "25/12/26", time: "21:55:16", sender: "tanishaa", text: "U sendinh" },
+      { date: "25/12/26", time: "21:55:18", sender: "dhruv", text: "hi krdia tha", flag: { label: "Unsent reel", severity: "warn" } },
+      { date: "25/12/26", time: "21:55:25", sender: "tanishaa", text: "Haa uska time tha" },
+      { date: "25/12/26", time: "21:55:34", sender: "dhruv", text: "usko unfollow bhi apke baju mai krdia" },
+      { date: "25/12/26", time: "21:55:36", sender: "tanishaa", text: "5:37 kuch to" },
+      { date: "25/12/26", time: "21:55:43", sender: "dhruv", text: "yeaaa" },
+      { date: "25/12/26", time: "21:55:53", sender: "dhruv", text: "and we meet 6:15 ko" },
+      { date: "25/12/26", time: "21:55:57", sender: "dhruv", text: "and i regret it" },
+      { date: "25/12/26", time: "21:55:58", sender: "tanishaa", text: "Haa to tum ussi" },
+      { date: "25/12/26", time: "21:56:00", sender: "dhruv", text: "im really sorry" },
+      { date: "25/12/26", time: "21:56:01", sender: "tanishaa", text: "Se mil lete naa" },
+      { date: "25/12/26", time: "21:56:05", sender: "dhruv", text: "nhi" },
+      { date: "25/12/26", time: "21:56:07", sender: "tanishaa", text: "Itta uski yaaad ari thi to" },
+      { date: "25/12/26", time: "21:56:14", sender: "dhruv", text: "nhi aari" },
+      { date: "25/12/26", time: "21:56:14", sender: "tanishaa", text: "Its over dhruv" },
+      { date: "25/12/26", time: "21:56:20", sender: "dhruv", text: "pls noooooo", flag: { label: "Boundary ignored", severity: "warn" } },
+      { date: "25/12/26", time: "21:56:22", sender: "dhruv", text: "i beg u" },
+      { date: "25/12/26", time: "21:56:27", sender: "dhruv", text: "i cant" },
+      { date: "25/12/26", time: "21:56:29", sender: "tanishaa", text: "No its fr over" },
+      { date: "25/12/26", time: "21:56:40", sender: "dhruv", text: "pls tishaaaaa" },
+      { date: "25/12/26", time: "21:56:43", sender: "dhruv", text: "pls dont gooo" },
+      { date: "25/12/26", time: "21:56:46", sender: "dhruv", text: "i beg u" },
+      { date: "25/12/26", time: "21:56:49", sender: "dhruv", text: "im really sorry" },
+      { date: "25/12/26", time: "21:57:50", sender: "dhruv", text: "pls pick up the call" },
+      { date: "25/12/26", time: "21:58:03", sender: "dhruv", text: "nhi toh im not going home", flag: { label: "Safety threat / coercion", severity: "severe" } },
+      { date: "25/12/26", time: "21:58:14", sender: "tanishaa", text: "Yess" },
+      { date: "25/12/26", time: "21:58:25", sender: "dhruv", text: "thek hai nhi jata ghar", flag: { label: "Coercion", severity: "warn" } },
+      { date: "25/12/26", time: "22:20:33", sender: "dhruv", text: "got on train" },
+      { date: "25/12/26", time: "22:42:52", sender: "dhruv", text: "im really sorry tishaaa pls give me a chance" },
+      { date: "25/12/26", time: "22:42:54", sender: "dhruv", text: "i beg u" },
+      { date: "25/12/26", time: "22:43:02", sender: "dhruv", text: "just once" },
+      { date: "25/12/26", time: "22:45:57", sender: "dhruv", text: "i swear on my life i would never do that" },
+      { date: "25/12/26", time: "22:47:02", sender: "dhruv", text: "i feel like killing myself", flag: { label: "Self-harm leverage", severity: "severe" } },
+      { date: "25/12/26", time: "22:47:37", sender: "dhruv", text: "just give me a chance" },
+      { date: "25/12/26", time: "22:47:46", sender: "dhruv", text: "lets talk out sort it out" },
+      { date: "25/12/26", time: "22:51:06", sender: "dhruv", text: "dizzydhruv\npw-•••••• [redacted]", flag: { label: "Credential love-bombing", severity: "warn" }, redacted: true },
+      { date: "25/12/26", time: "22:51:17", sender: "dhruv", text: "snap ka id ghar jakr bhejta hu" },
+      { date: "25/12/26", time: "22:51:33", sender: "dhruv", text: "i swear im never do that again" },
+      { date: "25/12/26", time: "22:51:37", sender: "dhruv", text: "i really love u" },
+      { date: "25/12/26", time: "22:51:43", sender: "dhruv", text: "i swear" },
+      { date: "25/12/26", time: "22:51:49", sender: "dhruv", text: "i really want us to work out" },
+      { date: "25/12/26", time: "22:52:06", sender: "dhruv", text: "pls dont give up on me" },
+      { date: "25/12/26", time: "22:52:10", sender: "dhruv", text: "i beg u" },
+      { date: "25/12/26", time: "22:52:15", sender: "dhruv", text: "pls ek chance dedo" },
+      { date: "25/12/26", time: "23:00:25", sender: "dhruv", text: "u got home?" },
+      { date: "25/12/26", time: "23:30:04", sender: "dhruv", text: "heyyyy" },
+      { date: "25/12/26", time: "23:38:14", sender: "tanishaa", text: "Yes" },
+      { date: "25/12/26", time: "23:38:16", sender: "tanishaa", text: "Just did" },
+      { date: "25/12/26", time: "23:38:45", sender: "dhruv", text: "will reach in 10mins" },
+      { date: "25/12/26", time: "23:38:50", sender: "dhruv", text: "after that i will call u" },
+      { date: "25/12/26", time: "23:47:35", sender: "dhruv", text: "heyyyyy" },
+      { date: "25/12/26", time: "23:56:50", sender: "dhruv", text: "reached home" },
+
+      { date: "26/12/26", time: "00:08:02", sender: "dhruv", text: "tishaaaaa" },
+      { date: "26/12/26", time: "00:08:12", sender: "dhruv", text: "pls give me a chance" },
+      { date: "26/12/26", time: "00:08:28", sender: "dhruv", text: "i will work hard for us" },
+      { date: "26/12/26", time: "00:08:33", sender: "dhruv", text: "if u give up on me" },
+      { date: "26/12/26", time: "00:08:44", sender: "dhruv", text: "uske baad im done", flag: { label: "Emotional leverage", severity: "warn" } },
+      { date: "26/12/26", time: "00:19:56", sender: "dhruv", text: "pls just one chance" },
+      { date: "26/12/26", time: "00:22:54", sender: "dhruv", text: "heyyyyy" },
+      { date: "26/12/26", time: "00:23:23", sender: "dhruv", text: "i wanna call u but im having panic attacks", flag: { label: "Emotional leverage", severity: "warn" } },
+      { date: "26/12/26", time: "00:23:32", sender: "dhruv", text: "cant speak properly" },
+      { date: "26/12/26", time: "00:23:56", sender: "dhruv", text: "but tishaaaaaa just one time just one time give me a chance" },
+      { date: "26/12/26", time: "00:24:07", sender: "dhruv", text: "i dont wanna lose u" },
+      { date: "26/12/26", time: "00:24:34", sender: "dhruv", text: "ik im irritating u but pls just once" },
+      { date: "26/12/26", time: "00:25:03", sender: "tanishaa", text: "Were u with wahi wali ladki" },
+      { date: "26/12/26", time: "00:25:10", sender: "tanishaa", text: "On Tuesday" },
+      { date: "26/12/26", time: "00:25:15", sender: "tanishaa", text: "Anyways" },
+      { date: "26/12/26", time: "00:25:16", sender: "tanishaa", text: "Idc" },
+      { date: "26/12/26", time: "00:25:35", sender: "tanishaa", text: "See we r not compatible" },
+      { date: "26/12/26", time: "00:25:39", sender: "dhruv", text: "tuesday???" },
+      { date: "26/12/26", time: "00:25:54", sender: "tanishaa", text: "I m so sorry u have to go through this" },
+      { date: "26/12/26", time: "00:26:00", sender: "tanishaa", text: "But this wont work" },
+      { date: "26/12/26", time: "00:26:31", sender: "dhruv", text: "mai kisi ke sath nhi tha" },
+      { date: "26/12/26", time: "00:26:42", sender: "tanishaa", text: "Ok" },
+      { date: "26/12/26", time: "00:26:45", sender: "tanishaa", text: "This is over but" },
+      { date: "26/12/26", time: "00:26:54", sender: "tanishaa", text: "You are not my type" },
+      { date: "26/12/26", time: "00:26:59", sender: "dhruv", text: "tishaaaa one chance pls", flag: { label: "Boundary ignored", severity: "warn" } },
+      { date: "26/12/26", time: "00:27:04", sender: "tanishaa", text: "Wont work" },
+      { date: "26/12/26", time: "00:27:05", sender: "dhruv", text: "plsssssssss" },
+      { date: "26/12/26", time: "00:27:08", sender: "tanishaa", text: "Sorry no chance" },
+      { date: "26/12/26", time: "00:27:08", sender: "dhruv", text: "i beg u" },
+      { date: "26/12/26", time: "00:27:16", sender: "tanishaa", text: "Try your luck with another" },
+      { date: "26/12/26", time: "00:27:17", sender: "tanishaa", text: "Byee" },
+      { date: "26/12/26", time: "00:27:24", sender: "system", text: "You blocked this person.", flag: { label: "Block/unblock cycle", severity: "warn" }, isBlockEvent: true },
+      { date: "26/12/26", time: "03:41:43", sender: "system", text: "You unblocked this person.", flag: { label: "Block/unblock cycle", severity: "warn" }, isBlockEvent: true },
+      { date: "26/12/26", time: "03:41:54", sender: "system", text: "You blocked this person.", flag: { label: "Block/unblock cycle", severity: "warn" }, isBlockEvent: true },
+      { date: "26/12/26", time: "19:46:42", sender: "system", text: "You unblocked this person.", flag: { label: "Block/unblock cycle", severity: "warn" }, isBlockEvent: true },
+      { date: "26/12/26", time: "19:46:53", sender: "tanishaa", text: "Hey i m not well" },
+      { date: "26/12/26", time: "19:46:56", sender: "tanishaa", text: "I have fever" },
+      { date: "26/12/26", time: "19:47:05", sender: "tanishaa", text: "Can’t pick" },
+      { date: "26/12/26", time: "19:47:06", sender: "dhruv", text: "us" },
+      { date: "26/12/26", time: "19:47:13", sender: "dhruv", text: "i wanna talk to u" },
+      { date: "26/12/26", time: "19:47:21", sender: "dhruv", text: "im overthinking alot" },
+      { date: "26/12/26", time: "19:47:36", sender: "dhruv", text: "had suicidal thoughts tbh", flag: { label: "Self-harm leverage", severity: "severe" } },
+      { date: "26/12/26", time: "19:47:40", sender: "tanishaa", text: "I can’t" },
+      { date: "26/12/26", time: "19:47:43", sender: "tanishaa", text: "I dont want to" },
+      { date: "26/12/26", time: "19:48:18", sender: "dhruv", text: "pls just once" },
+      { date: "26/12/26", time: "19:48:21", sender: "tanishaa", text: "Whyy" },
+      { date: "26/12/26", time: "19:49:07", sender: "dhruv", text: "what i did its really not my thing to do i should have never done that in first place" },
+      { date: "26/12/26", time: "19:49:25", sender: "dhruv", text: "i wanna make everything back to normal" },
+      { date: "26/12/26", time: "19:49:30", sender: "dhruv", text: "like brfore" },
+      { date: "26/12/26", time: "19:49:38", sender: "tanishaa", text: "Make with someone else" },
+      { date: "26/12/26", time: "19:49:42", sender: "tanishaa", text: "As simple as it sounds" },
+      { date: "26/12/26", time: "19:49:53", sender: "tanishaa", text: "Its not a big deal dhruv" },
+      { date: "26/12/26", time: "19:49:53", sender: "dhruv", text: "no i dont want tooo" },
+      { date: "26/12/26", time: "19:50:02", sender: "dhruv", text: "for me it" },
+      { date: "26/12/26", time: "19:50:04", sender: "tanishaa", text: "Then wait for the right person" },
+      { date: "26/12/26", time: "19:50:05", sender: "dhruv", text: "it is" },
+      { date: "26/12/26", time: "19:50:07", sender: "tanishaa", text: "U r only 21" },
+      { date: "26/12/26", time: "19:50:13", sender: "tanishaa", text: "U have allot of time" },
+      { date: "26/12/26", time: "19:50:13", sender: "dhruv", text: "u r the right person" },
+      { date: "26/12/26", time: "19:50:21", sender: "tanishaa", text: "But u aint for me" },
+      { date: "26/12/26", time: "19:50:30", sender: "dhruv", text: "i just want you" },
+      { date: "26/12/26", time: "19:50:40", sender: "dhruv", text: "just one chance tishaaa", flag: { label: "Boundary ignored", severity: "warn" } },
+      { date: "26/12/26", time: "19:50:43", sender: "dhruv", text: "just one" },
+      { date: "26/12/26", time: "19:50:46", sender: "dhruv", text: "i beg u" },
+      { date: "26/12/26", time: "19:50:52", sender: "tanishaa", text: "No i m sorry" },
+      { date: "26/12/26", time: "19:50:53", sender: "tanishaa", text: "I k" },
+      { date: "26/12/26", time: "19:51:00", sender: "dhruv", text: "i dont care about self respect" },
+      { date: "26/12/26", time: "19:51:03", sender: "tanishaa", text: "You r not the one for me" },
+      { date: "26/12/26", time: "19:51:29", sender: "dhruv", text: "ik im not ur type" },
+      { date: "26/12/26", time: "19:51:32", sender: "tanishaa", text: "I have seen same lines" },
+      { date: "26/12/26", time: "19:51:36", sender: "tanishaa", text: "On your insta" },
+      { date: "26/12/26", time: "19:51:43", sender: "tanishaa", text: "For that anshu girl" },
+      { date: "26/12/26", time: "19:51:54", sender: "tanishaa", text: "You guys just know how\nTo manipulate girls" },
+      { date: "26/12/26", time: "19:51:59", sender: "tanishaa", text: "And make them guilty" },
+      { date: "26/12/26", time: "19:52:26", sender: "dhruv", text: "noooooo" },
+      { date: "26/12/26", time: "19:52:42", sender: "tanishaa", text: "Dhruv its over" },
+      { date: "26/12/26", time: "19:52:47", sender: "tanishaa", text: "Just relax and" },
+      { date: "26/12/26", time: "19:52:50", sender: "tanishaa", text: "Find another" },
+      { date: "26/12/26", time: "19:52:56", sender: "tanishaa", text: "Cant discuss any further" },
+      { date: "26/12/26", time: "19:53:12", sender: "dhruv", text: "i begged to her but after that i got to know she was cheating" },
+      { date: "26/12/26", time: "19:53:28", sender: "tanishaa", text: "Btw u never told me about her" },
+      { date: "26/12/26", time: "19:53:30", sender: "dhruv", text: "its was way before" },
+      { date: "26/12/26", time: "19:53:43", sender: "tanishaa", text: "U were the one talking about honesty" },
+      { date: "26/12/26", time: "19:54:05", sender: "dhruv", text: "wo online tha i really didn’t remember her" },
+      { date: "26/12/26", time: "19:54:09", sender: "tanishaa", text: "And u only keep on lying to me" },
+      { date: "26/12/26", time: "19:54:18", sender: "dhruv", text: "we talked for some time only" },
+      { date: "26/12/26", time: "19:54:18", sender: "tanishaa", text: "Ohh see so easy" },
+      { date: "26/12/26", time: "19:54:22", sender: "tanishaa", text: "Usko bhi beg kia" },
+      { date: "26/12/26", time: "19:54:26", sender: "tanishaa", text: "Ab u dont remember" },
+      { date: "26/12/26", time: "19:54:31", sender: "tanishaa", text: "Same way u wont remember me" },
+      { date: "26/12/26", time: "19:54:37", sender: "tanishaa", text: "Its not that hard" },
+      { date: "26/12/26", time: "19:54:44", sender: "dhruv", text: "noooooo yrrrrrrr" },
+      { date: "26/12/26", time: "19:54:52", sender: "dhruv", text: "tishaaaa i swear on god" },
+      { date: "26/12/26", time: "19:54:56", sender: "dhruv", text: "on my business" },
+      { date: "26/12/26", time: "19:55:08", sender: "dhruv", text: "i wanna be a good guy for u" },
+      { date: "26/12/26", time: "19:55:22", sender: "dhruv", text: "i wanna make things right" },
+      { date: "26/12/26", time: "19:55:38", sender: "dhruv", text: "i even posted story of us raat ko" },
+      { date: "26/12/26", time: "19:55:45", sender: "dhruv", text: "nlt even kidding" },
+      { date: "26/12/26", time: "19:56:24", sender: "dhruv", text: "00000255-PHOTO-2026-12-26-19-56-24.jpg", media: true },
+      { date: "26/12/26", time: "19:56:26", sender: "dhruv", text: "00000256-PHOTO-2026-12-26-19-56-26.jpg", media: true },
+      { date: "26/12/26", time: "19:56:50", sender: "dhruv", text: "for u i will do anything" },
+      { date: "26/12/26", time: "19:57:04", sender: "dhruv", text: "panvel aajunga milne" },
+      { date: "26/12/26", time: "19:57:09", sender: "dhruv", text: "i want u" },
+      { date: "26/12/26", time: "19:57:27", sender: "dhruv", text: "i want us to work out" },
+      { date: "26/12/26", time: "19:57:33", sender: "dhruv", text: "just once" },
+      { date: "26/12/26", time: "19:57:38", sender: "dhruv", text: "ek chance" },
+      { date: "26/12/26", time: "19:57:50", sender: "tanishaa", text: "No chance dhruv" },
+      { date: "26/12/26", time: "19:57:52", sender: "tanishaa", text: "Its over" },
+      { date: "26/12/26", time: "19:57:55", sender: "dhruv", text: "i dont wanna let go of u" },
+      { date: "26/12/26", time: "19:58:09", sender: "tanishaa", text: "But i dont wanna be with u" },
+      { date: "26/12/26", time: "19:58:13", sender: "tanishaa", text: "U cant do anything" },
+      { date: "26/12/26", time: "19:58:13", sender: "dhruv", text: "plssssssd tishaaaaa", flag: { label: "Boundary ignored", severity: "warn" } },
+      { date: "26/12/26", time: "19:58:21", sender: "dhruv", text: "ek baar pls" },
+      { date: "26/12/26", time: "19:58:22", sender: "tanishaa", text: "Noo dhruv" },
+      { date: "26/12/26", time: "19:58:29", sender: "tanishaa", text: "Its over" },
+      { date: "26/12/26", time: "19:58:31", sender: "tanishaa", text: "Noo" },
+      { date: "26/12/26", time: "19:58:33", sender: "tanishaa", text: "Sorry" },
+      { date: "26/12/26", time: "19:58:44", sender: "dhruv", text: "i never cried for anyone after her" },
+      { date: "26/12/26", time: "19:58:46", sender: "tanishaa", text: "We r not at all compatible i cant be with u i m damnn sure" },
+      { date: "26/12/26", time: "19:58:56", sender: "tanishaa", text: "Ik more things that u think ik" },
+      { date: "26/12/26", time: "19:59:01", sender: "dhruv", text: "i cried for u infornt of aryan" },
+      { date: "26/12/26", time: "19:59:04", sender: "tanishaa", text: "On based on that" },
+      { date: "26/12/26", time: "19:59:11", sender: "tanishaa", text: "I k we can never work together" },
+      { date: "26/12/26", time: "19:59:12", sender: "dhruv", text: "ki maine jo kiya glt kiya" },
+      { date: "26/12/26", time: "19:59:16", sender: "tanishaa", text: "Cant help it" },
+      { date: "26/12/26", time: "19:59:24", sender: "tanishaa", text: "Ab ho gaya naa" },
+      { date: "26/12/26", time: "19:59:35", sender: "tanishaa", text: "Next ladki k sath ni krna no point of crying now" },
+      { date: "26/12/26", time: "19:59:39", sender: "tanishaa", text: "Ab jo hona tha ho gaya" },
+      { date: "26/12/26", time: "19:59:42", sender: "tanishaa", text: "I m gone" },
+      { date: "26/12/26", time: "19:59:45", sender: "tanishaa", text: "U cant help it" },
+      { date: "26/12/26", time: "19:59:47", sender: "dhruv", text: "mujhe apko let go nhi krna hai" },
+      { date: "26/12/26", time: "19:59:56", sender: "tanishaa", text: "But mujhe aap ni chahie ho" },
+      { date: "26/12/26", time: "20:00:18", sender: "dhruv", text: "ek baar pls na tishaaaa" },
+      { date: "26/12/26", time: "20:00:31", sender: "tanishaa", text: "Mai tumhe clearly bol rii" },
+      { date: "26/12/26", time: "20:00:33", sender: "dhruv", text: "mai aaj nikalne wala tha panvel ke liye" },
+      { date: "26/12/26", time: "20:00:35", sender: "tanishaa", text: "Mai ni dene wali chance" },
+      { date: "26/12/26", time: "20:00:39", sender: "tanishaa", text: "Maine bht socha" },
+      { date: "26/12/26", time: "20:00:47", sender: "tanishaa", text: "Bht account m bhi tumhara drkha" },
+      { date: "26/12/26", time: "20:00:49", sender: "tanishaa", text: "Dekha" },
+      { date: "26/12/26", time: "20:00:52", sender: "dhruv", text: "pls wapis se start se start krte hai" },
+      { date: "26/12/26", time: "20:00:57", sender: "tanishaa", text: "I cant be with u" },
+      { date: "26/12/26", time: "20:01:00", sender: "tanishaa", text: "Ik for sure" },
+      { date: "26/12/26", time: "20:01:00", sender: "dhruv", text: "ky" },
+      { date: "26/12/26", time: "20:01:07", sender: "tanishaa", text: "Bss ik sorry" },
+      { date: "26/12/26", time: "20:01:13", sender: "tanishaa", text: "We cant be together" },
+      { date: "26/12/26", time: "20:01:16", sender: "tanishaa", text: "Its over" },
+      { date: "26/12/26", time: "20:01:20", sender: "tanishaa", text: "I m gonna block u" },
+      { date: "26/12/26", time: "20:01:25", sender: "tanishaa", text: "From calls as well" },
+      { date: "26/12/26", time: "20:01:35", sender: "tanishaa", text: "Please take care of" },
+      { date: "26/12/26", time: "20:01:43", sender: "tanishaa", text: "And learn your lesson" },
+      { date: "26/12/26", time: "20:01:45", sender: "tanishaa", text: "Thats it" },
+      { date: "26/12/26", time: "20:02:45", sender: "dhruv", text: "pls tishaaaa i will become a better person", flag: { label: "Boundary ignored", severity: "warn" } },
+      { date: "26/12/26", time: "20:02:52", sender: "dhruv", text: "pls dont give up on me" },
+      { date: "26/12/26", time: "20:03:01", sender: "dhruv", text: "i wanna start it over" },
+      { date: "26/12/26", time: "20:03:08", sender: "dhruv", text: "i have gotten attached to u" },
+      { date: "26/12/26", time: "20:03:16", sender: "dhruv", text: "i wanna have future with u" },
+      { date: "26/12/26", time: "20:03:23", sender: "dhruv", text: "i wanna be ur guy" },
+      { date: "26/12/26", time: "20:03:34", sender: "dhruv", text: "someone who u would trust" },
+      { date: "26/12/26", time: "20:03:47", sender: "dhruv", text: "if u go im done", flag: { label: "Emotional leverage", severity: "warn" } },
+      { date: "26/12/26", time: "20:03:54", sender: "dhruv", text: "i cant think of anything else" },
+      { date: "26/12/26", time: "20:03:55", sender: "tanishaa", text: "But you cant be" },
+      { date: "26/12/26", time: "20:04:07", sender: "tanishaa", text: "U can get attached to any other  girl again" },
+      { date: "26/12/26", time: "20:04:12", sender: "tanishaa", text: "Not a big deal" },
+      { date: "26/12/26", time: "20:04:12", sender: "dhruv", text: "kal se jabse apko natural ke samne nikla hu" },
+      { date: "26/12/26", time: "20:04:18", sender: "dhruv", text: "itna mai pagal jesa hogya" },
+      { date: "26/12/26", time: "20:04:23", sender: "tanishaa", text: "Rn u will feel like this" },
+      { date: "26/12/26", time: "20:04:24", sender: "dhruv", text: "i never seen myself like this" },
+      { date: "26/12/26", time: "20:04:32", sender: "tanishaa", text: "But things will get better with time" },
+      { date: "26/12/26", time: "20:04:44", sender: "dhruv", text: "its same as the time she passed away", flag: { label: "Guilt-tripping", severity: "warn" } },
+      { date: "26/12/26", time: "20:04:48", sender: "tanishaa", text: "So dont wprry have patience and focus on your business" },
+      { date: "26/12/26", time: "20:05:05", sender: "dhruv", text: "maan nhi lag raha mera" },
+      { date: "26/12/26", time: "20:05:09", sender: "tanishaa", text: "Dekho jo bhi h why r u giving me this all guilt" },
+      { date: "26/12/26", time: "20:05:19", sender: "tanishaa", text: "Agr tum mere lie sahi ni ho to why should i be with u" },
+      { date: "26/12/26", time: "20:05:22", sender: "dhruv", text: "company gya still i was looking at ur pic kabse" },
+      { date: "26/12/26", time: "20:05:34", sender: "dhruv", text: "im not giving u guilt" },
+      { date: "26/12/26", time: "20:05:42", sender: "dhruv", text: "its my fault not urs" },
+      { date: "26/12/26", time: "20:05:52", sender: "dhruv", text: "im sorry" },
+      { date: "26/12/26", time: "20:05:58", sender: "dhruv", text: "for being shit person" },
+      { date: "26/12/26", time: "20:06:04", sender: "dhruv", text: "but i wanna be with u" },
+      { date: "26/12/26", time: "20:06:12", sender: "dhruv", text: "i begg u pls ek baar chance do" },
+      { date: "26/12/26", time: "20:06:31", sender: "dhruv", text: "i wanna be that sahi wala person for u" },
+      { date: "26/12/26", time: "20:06:41", sender: "dhruv", text: "if i didn’t care about us mai itna nhi krta" },
+      { date: "26/12/26", time: "20:06:49", sender: "dhruv", text: "na hi maine kbhi kisi ke liye itna kiya hai" },
+      { date: "26/12/26", time: "20:07:13", sender: "dhruv", text: "for u i need to be a better person" },
+      { date: "26/12/26", time: "20:07:36", sender: "dhruv", text: "maine maximum ldkiyo ko nikal diya insta se hinge dlt krdia" },
+      { date: "26/12/26", time: "20:07:39", sender: "dhruv", text: "sab krdia" },
+      { date: "26/12/26", time: "20:07:44", sender: "dhruv", text: "i just want to be with u" },
+      { date: "26/12/26", time: "20:08:04", sender: "dhruv", text: "i just want u and no one else" },
+      { date: "26/12/26", time: "20:08:11", sender: "dhruv", text: "im crazy for u" },
+      { date: "26/12/26", time: "20:08:29", sender: "dhruv", text: "i wanna be with u rn in future" },
+      { date: "26/12/26", time: "20:08:48", sender: "tanishaa", text: "I m sorry" },
+      { date: "26/12/26", time: "20:08:50", sender: "tanishaa", text: "We cant be" },
+      { date: "26/12/26", time: "20:08:51", sender: "dhruv", text: "if i didn’t care about us i would have never been like this" },
+      { date: "26/12/26", time: "20:08:57", sender: "tanishaa", text: "I m blocking u now" },
+      { date: "26/12/26", time: "20:09:07", sender: "system", text: "You blocked this person.", flag: { label: "Block/unblock cycle", severity: "warn" }, isBlockEvent: true }
+    ];
+
+    // Date label formatting
+    const DATE_LABELS = {
+      "25/12/26": "25 December 2026",
+      "26/12/26": "26 December 2026"
+    };
+
+    // State
+    let currentFilter = "all";
+    let searchQuery = "";
+    let highlightFlags = true;
+
+    // DOM elements
+    const chatContainer = document.getElementById("chat-container");
+    const emptyState = document.getElementById("empty-state");
+    const searchInput = document.getElementById("search-input");
+    const clearSearchBtn = document.getElementById("clear-search");
+    const toggleFlags = document.getElementById("toggle-flags");
+    const resultsCount = document.getElementById("results-count");
+    const filterPills = document.querySelectorAll(".filter-pill");
+    const scrollBottomBtn = document.getElementById("scroll-bottom-btn");
+
+    // Helper: Escape HTML
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Helper: Highlight search query inside escaped text
+    function highlightText(text, query) {
+      const safe = escapeHtml(text).replace(/\n/g, "<br>");
+      if (!query) return safe;
+      const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(`(${escapedQuery})`, "gi");
+      return safe.replace(regex, '<mark class="search-hl">$1</mark>');
+    }
+
+    // Helper: Format HH:MM:SS to 12-hour short or 24-hour crisp time
+    function formatTime(timeStr) {
+      return timeStr.slice(0, 5);
+    }
+
+    // Compute and display transcript stats
+    function updateStats() {
+      const total = CHAT_DATA.length;
+      const dhruvCount = CHAT_DATA.filter(m => m.sender === "dhruv").length;
+      const tanishaaCount = CHAT_DATA.filter(m => m.sender === "tanishaa").length;
+      const blockCount = CHAT_DATA.filter(m => m.isBlockEvent).length;
+      const flagCount = CHAT_DATA.filter(m => m.flag).length;
+
+      document.getElementById("stat-total").textContent = total;
+      document.getElementById("stat-dhruv").textContent = dhruvCount;
+      document.getElementById("stat-tanishaa").textContent = tanishaaCount;
+      document.getElementById("stat-blocks").textContent = blockCount;
+      document.getElementById("stat-flags").textContent = `${flagCount} flagged`;
+
+      // Mobile stats
+      document.getElementById("m-total").textContent = total;
+      document.getElementById("m-dhruv").textContent = dhruvCount;
+      document.getElementById("m-tanishaa").textContent = tanishaaCount;
+      document.getElementById("m-blocks").textContent = blockCount;
+    }
+
+    // Render messages based on current filters
+    function renderMessages() {
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = CHAT_DATA.filter(msg => {
+        if (currentFilter === "flags" && !msg.flag) return false;
+        if (currentFilter === "dhruv" && msg.sender !== "dhruv") return false;
+        if (currentFilter === "tanishaa" && msg.sender !== "tanishaa") return false;
+        if (currentFilter === "system" && msg.sender !== "system") return false;
+
+        if (q) {
+          const hay = `${msg.text} ${msg.time} ${msg.date} ${msg.sender} ${msg.flag ? msg.flag.label : ""}`.toLowerCase();
+          return hay.includes(q);
+        }
+        return true;
+      });
+
+      resultsCount.textContent =
+        filtered.length === CHAT_DATA.length
+          ? `Showing all ${CHAT_DATA.length} entries`
+          : `Showing ${filtered.length} of ${CHAT_DATA.length}`;
+
+      if (filtered.length === 0) {
+        chatContainer.classList.add("hidden");
+        emptyState.classList.remove("hidden");
+        emptyState.classList.add("flex");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      emptyState.classList.remove("flex");
+      chatContainer.classList.remove("hidden");
+
+      const fragment = document.createDocumentFragment();
+      let lastDate = null;
+
+      filtered.forEach(msg => {
+        // Insert date divider pill when date changes
+        if (msg.date !== lastDate) {
+          lastDate = msg.date;
+          const dateWrap = document.createElement("div");
+          dateWrap.className = "flex justify-center my-3";
+          dateWrap.innerHTML = `
+            <span class="px-3.5 py-1 rounded-lg bg-[#182229] text-[#8696a0] text-[11px] font-medium shadow border border-[#222e35]">
+              ${DATE_LABELS[msg.date] || msg.date}
+            </span>
+          `;
+          fragment.appendChild(dateWrap);
+        }
+
+        // System message badge
+        if (msg.sender === "system") {
+          const sysWrap = document.createElement("div");
+          sysWrap.className = "flex justify-center my-2";
+          const isSevereFlag = highlightFlags && msg.flag;
+          const badgeClass = isSevereFlag
+            ? "bg-[#241b1e] text-rose-200 border border-rose-500/40"
+            : "bg-[#182229] text-[#8696a0] border border-[#222e35]";
+
+          const flagTag = isSevereFlag
+            ? `<span class="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide bg-rose-500/20 text-rose-300 border border-rose-500/30">${msg.flag.label}</span>`
+            : "";
+
+          sysWrap.innerHTML = `
+            <div class="max-w-[90%] sm:max-w-[75%] px-3.5 py-1.5 rounded-xl text-[11px] leading-snug text-center shadow-sm ${badgeClass}">
+              <span>${highlightText(msg.text, searchQuery.trim())}</span>
+              <span class="text-[10px] opacity-70 ml-1.5">${formatTime(msg.time)}</span>
+              ${flagTag}
+            </div>
+          `;
+          fragment.appendChild(sysWrap);
+          return;
+        }
+
+        // Incoming (~Dhruv) vs Outgoing (Tanishaa) bubbles
+        const isOut = msg.sender === "tanishaa";
+        const row = document.createElement("div");
+        row.className = `flex ${isOut ? "justify-end" : "justify-start"}`;
+
+        const flagActive = highlightFlags && msg.flag;
+        const flagBorder = flagActive
+          ? msg.flag.severity === "severe"
+            ? "flag-highlight-severe border border-red-500/70"
+            : "flag-highlight border border-amber-500/60"
+          : "border border-transparent";
+
+        const badgeColor =
+          msg.flag && msg.flag.severity === "severe"
+            ? "bg-red-500/20 text-red-300 border-red-500/40"
+            : "bg-amber-500/15 text-amber-300 border-amber-500/40";
+
+        const flagBadge = flagActive
+          ? `<div class="mt-1.5 flex items-center gap-1">
+               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badgeColor}">
+                 <span>⚠</span> ${escapeHtml(msg.flag.label)}
+               </span>
+             </div>`
+          : "";
+
+        let contentHtml = "";
+        if (msg.media) {
+          contentHtml = `
+            <div class="flex items-center gap-2.5 bg-[#111b21]/70 rounded-lg px-3 py-2 border border-[#2a3942] my-0.5">
+              <div class="w-8 h-8 rounded-md bg-[#2a3942] flex items-center justify-center text-[#8696a0] shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs italic text-[#aebac1] truncate">${highlightText(msg.text, searchQuery.trim())}</p>
+                <p class="text-[10px] text-[#8696a0]">Attachment placeholder</p>
+              </div>
+            </div>
+          `;
+        } else {
+          contentHtml = `<p class="text-[13px] sm:text-[13.5px] leading-relaxed text-[#e9edef] whitespace-pre-wrap break-words">${highlightText(msg.text, searchQuery.trim())}</p>`;
+        }
+
+        const senderLabel = isOut
+          ? `<span class="text-[10px] font-semibold text-emerald-300/90 block mb-0.5">Tanishaa Panjwani</span>`
+          : `<span class="text-[10px] font-semibold text-sky-400/90 block mb-0.5">~Dhruv</span>`;
+
+        const ticks = isOut
+          ? `<svg class="w-3.5 h-3.5 text-sky-300 inline-block ml-1 -mb-0.5" viewBox="0 0 16 11" fill="none">
+               <path d="M11.071.653a.457.457 0 0 0-.304-.102.493.493 0 0 0-.381.178l-6.19 7.636-2.405-2.272a.463.463 0 0 0-.336-.146.47.47 0 0 0-.343.146l-.311.31a.445.445 0 0 0-.14.337c0 .136.047.25.14.343l2.996 2.996a.724.724 0 0 0 .501.203.697.697 0 0 0 .546-.266l6.646-8.417a.497.497 0 0 0 .108-.299.441.441 0 0 0-.19-.374l-.363-.273zm3.621 0a.457.457 0 0 0-.304-.102.493.493 0 0 0-.381.178l-6.19 7.636-1.2-1.134-.64.79 1.663 1.663a.724.724 0 0 0 .501.203.697.697 0 0 0 .546-.266l6.646-8.417a.497.497 0 0 0 .108-.299.441.441 0 0 0-.19-.374l-.363-.273z" fill="currentColor"/>
+             </svg>`
+          : "";
+
+        row.innerHTML = `
+          <div class="max-w-[85%] sm:max-w-[72%] md:max-w-[65%] rounded-xl px-3 py-2 shadow-sm ${isOut ? "bubble-out" : "bubble-in"} ${flagBorder}">
+            ${senderLabel}
+            ${contentHtml}
+            ${flagBadge}
+            <div class="flex items-center justify-end mt-1 gap-0.5 text-[10px] ${isOut ? "text-[#a6d6c9]" : "text-[#8696a0]"}">
+              <span title="${msg.date} ${msg.time}">${formatTime(msg.time)}</span>
+              ${ticks}
+            </div>
+          </div>
+        `;
+        fragment.appendChild(row);
+      });
+
+      chatContainer.innerHTML = "";
+      chatContainer.appendChild(fragment);
+    }
+
+    // Event Listeners
+    searchInput.addEventListener("input", e => {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle("hidden", searchQuery.length === 0);
+      renderMessages();
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      searchQuery = "";
+      clearSearchBtn.classList.add("hidden");
+      renderMessages();
+      searchInput.focus();
+    });
+
+    toggleFlags.addEventListener("change", e => {
+      highlightFlags = e.target.checked;
+      renderMessages();
+    });
+
+    filterPills.forEach(pill => {
+      pill.addEventListener("click", () => {
+        filterPills.forEach(p => {
+          p.classList.remove("bg-[#00a884]", "text-[#0b141a]");
+          p.classList.add("bg-[#202c33]", "text-[#d1d7db]", "border", "border-[#2a3942]");
+        });
+        pill.classList.add("bg-[#00a884]", "text-[#0b141a]");
+        pill.classList.remove("bg-[#202c33]", "text-[#d1d7db]", "border", "border-[#2a3942]");
+        currentFilter = pill.dataset.filter;
+        renderMessages();
+      });
+    });
+
+    scrollBottomBtn.addEventListener("click", () => {
+      chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: "smooth" });
+    });
+
+    // Initialize
+    updateStats();
+    renderMessages();
+  </script>
+</body>
+</html>
